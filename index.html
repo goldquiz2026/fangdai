@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<title>房贷计算器</title>
+<style>
+:root{--primary:#07c160;--primary-light:#e8f8ef;--bg:#f6f6f6;--card:#fff;--text:#1a1a1a;--text2:#888;--text3:#b0b0b0;--border:#e8e8e8;--danger:#fa5151;--warn:#ff9800;--info:#1890ff;--r:16px;--shadow:0 2px 12px rgba(0,0,0,.06)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom,20px);overflow-x:hidden}
+.header{background:linear-gradient(135deg,#07c160,#059e4e);color:#fff;padding:48px 24px 32px;text-align:center;position:relative;overflow:hidden}
+.header::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(ellipse at 30% 50%,rgba(255,255,255,.1) 0%,transparent 60%)}
+.header h1{font-size:24px;font-weight:700;position:relative;z-index:1}
+.header p{font-size:13px;opacity:.85;margin-top:6px;position:relative;z-index:1}
+.container{max-width:480px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;margin-top:16px}
+.card-title{font-size:16px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.tabs{display:flex;background:#f0f0f0;border-radius:12px;padding:3px;margin-bottom:20px}
+.tab{flex:1;text-align:center;padding:10px 0;font-size:14px;font-weight:500;color:var(--text2);border-radius:10px;cursor:pointer;transition:.3s}
+.tab.active{background:#fff;color:var(--primary);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.form-group{margin-bottom:16px}
+.form-label{font-size:14px;color:var(--text2);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+.form-label .hint{font-size:12px;color:var(--text3)}
+.input-wrap{display:flex;align-items:center;border:1.5px solid var(--border);border-radius:12px;padding:0 14px;height:48px;background:#fafafa;transition:.2s}
+.input-wrap:focus-within{border-color:var(--primary);background:#fff;box-shadow:0 0 0 3px rgba(7,193,96,.1)}
+.input-wrap input{flex:1;border:none;background:transparent;font-size:16px;color:var(--text);outline:none;height:100%;min-width:0}
+.input-wrap input::placeholder{color:var(--text3)}
+.input-wrap .unit{font-size:14px;color:var(--text2);white-space:nowrap;margin-left:8px}
+.slider-row{display:flex;align-items:center;gap:12px;margin-top:8px}
+.slider-row input[type=range]{flex:1;-webkit-appearance:none;height:6px;background:linear-gradient(to right,var(--primary) 0%,var(--primary) var(--pct,50%),#e0e0e0 var(--pct,50%),#e0e0e0 100%);border-radius:3px;outline:none}
+.slider-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--primary);box-shadow:0 2px 6px rgba(0,0,0,.15);cursor:pointer}
+.slider-value{font-size:16px;font-weight:600;color:var(--primary);min-width:50px;text-align:right}
+.quick-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.quick-btn{padding:6px 14px;border:1px solid var(--border);border-radius:20px;font-size:13px;color:var(--text2);background:#fff;cursor:pointer;transition:.2s}
+.quick-btn:active,.quick-btn.active{background:var(--primary-light);border-color:var(--primary);color:var(--primary)}
+.rate-types{display:flex;gap:8px;margin-bottom:12px}
+.rate-type-btn{flex:1;padding:8px;text-align:center;border:1.5px solid var(--border);border-radius:10px;font-size:13px;cursor:pointer;transition:.2s;background:#fff}
+.rate-type-btn.active{border-color:var(--primary);background:var(--primary-light);color:var(--primary);font-weight:500}
+.rate-type-btn .rate-val{font-size:15px;font-weight:600;display:block;margin-top:2px}
+.calc-btn{width:100%;height:52px;background:linear-gradient(135deg,#07c160,#06b95c);color:#fff;border:none;border-radius:14px;font-size:17px;font-weight:600;cursor:pointer;margin-top:8px;transition:.2s;box-shadow:0 4px 16px rgba(7,193,96,.3);display:flex;align-items:center;justify-content:center;gap:8px}
+.calc-btn:active{transform:scale(.98)}
+.calc-btn.orange{background:linear-gradient(135deg,#ff9800,#f57c00);box-shadow:0 4px 16px rgba(255,152,0,.3)}
+.result-section{display:none}
+.result-section.show{display:block;animation:slideUp .4s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.result-hero{text-align:center;padding:24px 0 16px}
+.result-hero .label{font-size:14px;color:var(--text2)}
+.result-hero .amount{font-size:42px;font-weight:700;color:var(--primary);margin:4px 0;font-variant-numeric:tabular-nums}
+.result-hero .amount .yen{font-size:20px;font-weight:500}
+.result-hero .sub{font-size:13px;color:var(--text3)}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.stats-grid.three{grid-template-columns:1fr 1fr 1fr}
+.stat-item{background:#f8f9fa;border-radius:12px;padding:14px;text-align:center}
+.stat-item .stat-label{font-size:12px;color:var(--text2)}
+.stat-item .stat-value{font-size:18px;font-weight:600;color:var(--text);margin-top:4px}
+.stat-item .stat-value.danger{color:var(--danger)}
+.stat-item .stat-value.primary{color:var(--primary)}
+.stat-item .stat-value.info{color:var(--info)}
+.stat-item .stat-value.small{font-size:14px}
+.compare-bar{display:flex;height:32px;border-radius:8px;overflow:hidden;margin:16px 0 8px}
+.compare-bar div{display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;font-weight:500;transition:width .6s}
+.bar-p{background:var(--primary)}.bar-i{background:var(--danger)}
+.compare-legend{display:flex;justify-content:center;gap:24px;font-size:13px;color:var(--text2)}
+.compare-legend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.leg-p::before{background:var(--primary)}.leg-i::before{background:var(--danger)}
+.detail-toggle{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;color:var(--primary);font-size:14px;font-weight:500;cursor:pointer;border-top:1px solid var(--border);margin-top:12px}
+.detail-toggle .arrow{transition:transform .3s;font-size:12px}
+.detail-toggle.open .arrow{transform:rotate(180deg)}
+.detail-table-wrap{max-height:0;overflow:hidden;transition:max-height .4s}
+.detail-table-wrap.open{max-height:20000px}
+.detail-table{width:100%;border-collapse:collapse;font-size:12px}
+.detail-table thead{position:sticky;top:0;z-index:2}
+.detail-table th{background:#f8f9fa;padding:10px 3px;font-weight:500;color:var(--text2);text-align:center;border-bottom:1px solid var(--border);font-size:11px}
+.detail-table td{padding:9px 3px;text-align:center;border-bottom:1px solid #f0f0f0;font-variant-numeric:tabular-nums}
+.detail-table tbody tr:nth-child(even){background:#fafbfc}
+.detail-table tbody tr.rc{background:#fff8e1}
+.detail-scroll{max-height:400px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.rate-timeline{margin-top:8px}
+.rate-item{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px dashed #f0f0f0;font-size:13px}
+.rate-item:last-child{border-bottom:none}
+.rate-dot{width:10px;height:10px;border-radius:50%;background:var(--primary);flex-shrink:0}
+.rate-item .rd{color:var(--text2);min-width:55px}
+.rate-item .rp{font-weight:600}
+.rate-item .rm{color:var(--text3);margin-left:auto;font-size:12px}
+.rca{font-size:11px;margin-left:4px}
+.prepay-section{margin-top:16px}
+.prepay-result{display:none;animation:slideUp .3s}
+.prepay-result.show{display:block}
+.save-highlight{background:linear-gradient(135deg,#fff3e0,#fff8e1);border-radius:12px;padding:16px;text-align:center;margin-top:12px}
+.save-highlight .save-label{font-size:14px;color:var(--warn)}
+.save-highlight .save-amount{font-size:28px;font-weight:700;color:var(--danger);margin-top:4px}
+.prepay-compare{margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+.prepay-compare-header,.prepay-compare-row{display:grid;grid-template-columns:1fr 1fr 1fr}
+.prepay-compare-header{background:#f8f9fa;font-size:12px;color:var(--text2);font-weight:500}
+.prepay-compare-header>div,.prepay-compare-row>div{padding:10px 8px;text-align:center}
+.prepay-compare-row{font-size:13px;border-top:1px solid #f0f0f0}
+.prepay-compare-row .lc{color:var(--text2);font-size:12px}
+.prepay-compare-row .oc{color:var(--text3)}
+.prepay-compare-row .nc{color:var(--primary);font-weight:600}
+.prepay-compare-row .nc.danger{color:var(--danger)}
+.info-box{background:#f0f7ff;border-radius:10px;padding:12px 14px;font-size:12px;color:#4a7fbd;line-height:1.7;margin-bottom:16px}
+.info-box strong{color:#2c5f9e}
+.lpr-add-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border:1.5px dashed var(--border);border-radius:10px;color:var(--primary);font-size:13px;cursor:pointer;margin-top:8px}
+.lpr-entry{display:flex;gap:8px;align-items:center;margin-top:8px}
+.lpr-entry .input-wrap{flex:1;height:40px}
+.lpr-entry .input-wrap input{font-size:14px}
+.lpr-entry .del-btn{width:32px;height:32px;border-radius:50%;border:none;background:#fee;color:var(--danger);font-size:16px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.footer{text-align:center;padding:32px 16px 24px;font-size:12px;color:var(--text3);line-height:1.8}
+.action-bar{display:flex;gap:12px;margin-top:16px}
+.action-btn{flex:1;padding:12px;border-radius:12px;font-size:14px;font-weight:500;cursor:pointer;text-align:center;border:1.5px solid var(--border);background:#fff;color:var(--text2);transition:.2s}
+.action-btn:active{transform:scale(.97)}
+.action-btn.primary{background:var(--primary-light);border-color:var(--primary);color:var(--primary)}
+.toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.8);background:rgba(0,0,0,.75);color:#fff;padding:14px 28px;border-radius:12px;font-size:14px;z-index:999;opacity:0;transition:.3s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#ddd;border-radius:2px}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>🏠 房贷计算器</h1>
+  <p>支持LPR浮动利率 · 精准提前还款模拟</p>
+</div>
+<div class="container">
+  <div class="card">
+    <div class="card-title"><span>📊</span> 贷款信息</div>
+    <div class="tabs" id="methodTabs">
+      <div class="tab active" data-method="equal_payment" onclick="switchMethod(this)">等额本息</div>
+      <div class="tab" data-method="equal_principal" onclick="switchMethod(this)">等额本金</div>
+    </div>
+    <div class="form-group">
+      <div class="form-label"><span>贷款总额</span></div>
+      <div class="input-wrap">
+        <input type="number" id="loanAmount" inputmode="decimal" value="100">
+        <span class="unit">万元</span>
+      </div>
+      <div class="quick-btns">
+        <div class="quick-btn" onclick="setVal('loanAmount',50,this)">50万</div>
+        <div class="quick-btn active" onclick="setVal('loanAmount',100,this)">100万</div>
+        <div class="quick-btn" onclick="setVal('loanAmount',150,this)">150万</div>
+        <div class="quick-btn" onclick="setVal('loanAmount',200,this)">200万</div>
+        <div class="quick-btn" onclick="setVal('loanAmount',300,this)">300万</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="form-label"><span>贷款期限</span></div>
+      <div class="slider-row">
+        <input type="range" id="loanTerm" min="1" max="30" value="30" oninput="updateSlider()">
+        <span class="slider-value" id="termValue">30年</span>
+      </div>
+      <div class="quick-btns" id="termBtns">
+        <div class="quick-btn" onclick="setTerm(10,this)">10年</div>
+        <div class="quick-btn" onclick="setTerm(15,this)">15年</div>
+        <div class="quick-btn" onclick="setTerm(20,this)">20年</div>
+        <div class="quick-btn" onclick="setTerm(25,this)">25年</div>
+        <div class="quick-btn active" onclick="setTerm(30,this)">30年</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="form-label"><span>初始年利率</span><span class="hint">首次放款利率</span></div>
+      <div class="rate-types" id="rateTypes">
+        <div class="rate-type-btn" onclick="setRate(this,3.0)">公积金<span class="rate-val">3.00%</span></div>
+        <div class="rate-type-btn" onclick="setRate(this,3.2)">当前LPR<span class="rate-val">3.20%</span></div>
+        <div class="rate-type-btn" onclick="setRate(this,3.85)">二套房<span class="rate-val">3.85%</span></div>
+      </div>
+      <div class="input-wrap">
+        <input type="number" id="loanRate" inputmode="decimal" value="3.2" step="0.01">
+        <span class="unit">%</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="form-label"><span>🔄 LPR利率调整（可选）</span><span class="hint">按时间添加</span></div>
+      <div class="info-box"><strong>浮动利率：</strong>如贷款利率跟LPR调整过，在此添加每次调整的<strong>生效期数</strong>和<strong>新利率</strong>。不填按固定利率算。</div>
+      <div id="lprEntries"></div>
+      <div class="lpr-add-btn" onclick="addLpr()">➕ 添加利率变动</div>
+    </div>
+    <button class="calc-btn" onclick="calculate()"><span>🔍</span> 开始计算</button>
+  </div>
+
+  <div class="result-section" id="resultSection">
+    <div class="card">
+      <div class="card-title"><span>💰</span> 计算结果</div>
+      <div class="result-hero">
+        <div class="label" id="resultLabel">当前月供</div>
+        <div class="amount"><span class="yen">¥</span><span id="monthlyPayment">0</span></div>
+        <div class="sub" id="resultSub"></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-item"><div class="stat-label">贷款总额</div><div class="stat-value" id="sLoan">-</div></div>
+        <div class="stat-item"><div class="stat-label">累计利息</div><div class="stat-value danger" id="sInt">-</div></div>
+        <div class="stat-item"><div class="stat-label">还款总额</div><div class="stat-value" id="sTotal">-</div></div>
+        <div class="stat-item"><div class="stat-label">还款期数</div><div class="stat-value" id="sMonths">-</div></div>
+      </div>
+      <div class="compare-bar"><div class="bar-p" id="barP"></div><div class="bar-i" id="barI"></div></div>
+      <div class="compare-legend"><span class="leg-p">本金</span><span class="leg-i">利息</span></div>
+      <div id="rateTimelineBox" style="display:none">
+        <div style="font-size:14px;font-weight:500;margin:16px 0 8px">⚡ 利率变动记录</div>
+        <div class="rate-timeline" id="rateTimeline"></div>
+      </div>
+      <div class="detail-toggle" id="detailToggle" onclick="toggleDetail()"><span>查看还款明细</span><span class="arrow">▼</span></div>
+      <div class="detail-table-wrap" id="detailWrap">
+        <div class="detail-scroll">
+          <table class="detail-table">
+            <thead><tr><th>期数</th><th>利率%</th><th>月供</th><th>本金</th><th>利息</th><th>余额(万)</th></tr></thead>
+            <tbody id="detailBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card prepay-section">
+      <div class="card-title"><span>⚡</span> 提前还款模拟</div>
+      <div class="tabs" id="prepayInputTabs" style="margin-bottom:12px">
+        <div class="tab active" data-t="auto" onclick="switchPrepayInput(this)">从上方计算</div>
+        <div class="tab" data-t="manual" onclick="switchPrepayInput(this)">手动输入余额</div>
+      </div>
+      <div id="prepayAutoMode">
+        <div class="info-box"><strong>自动模式：</strong>基于上方完整还款计划（含利率变动），自动获取指定期数的余额和利率。</div>
+        <div class="form-group">
+          <div class="form-label"><span>在第几期后提前还款</span><span class="hint" id="prepayHint"></span></div>
+          <div class="input-wrap">
+            <input type="number" id="prepayMonth" value="24" inputmode="numeric" min="1" oninput="updatePrepayInfo()">
+            <span class="unit">期</span>
+          </div>
+        </div>
+        <div id="prepayInfoBox" style="display:none">
+          <div class="stats-grid three" style="margin-top:0">
+            <div class="stat-item"><div class="stat-label">此时余额</div><div class="stat-value small info" id="piRemain">-</div></div>
+            <div class="stat-item"><div class="stat-label">此时利率</div><div class="stat-value small" id="piRate">-</div></div>
+            <div class="stat-item"><div class="stat-label">已付利息</div><div class="stat-value small danger" id="piPaidInt">-</div></div>
+          </div>
+        </div>
+      </div>
+      <div id="prepayManualMode" style="display:none">
+        <div class="info-box"><strong>精准模式：</strong>直接从银行APP/合同查询你的<strong>当前贷款余额</strong>和<strong>执行利率</strong>填入，计算结果100%准确。</div>
+        <div class="form-group">
+          <div class="form-label"><span>当前贷款余额</span><span class="hint">从银行APP查询</span></div>
+          <div class="input-wrap">
+            <input type="number" id="manualBalance" inputmode="decimal" value="" step="0.01" placeholder="从银行APP查询">
+            <span class="unit">万元</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="form-label"><span>当前执行利率</span></div>
+          <div class="input-wrap">
+            <input type="number" id="manualRate" inputmode="decimal" value="" step="0.01" placeholder="当前执行利率">
+            <span class="unit">%</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="form-label"><span>剩余还款期数</span></div>
+          <div class="input-wrap">
+            <input type="number" id="manualRemainMonths" inputmode="numeric" value="" placeholder="剩余还款月数">
+            <span class="unit">期</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="form-label"><span>当前月供</span><span class="hint">用于缩短年限模式</span></div>
+          <div class="input-wrap">
+            <input type="number" id="manualMonthly" inputmode="decimal" value="" step="0.01" placeholder="当前每月还款额">
+            <span class="unit">元</span>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="form-label"><span>提前还款金额</span></div>
+        <div class="input-wrap">
+          <input type="number" id="prepayAmount" inputmode="decimal" value="20">
+          <span class="unit">万元</span>
+        </div>
+        <div class="quick-btns" id="prepayBtns">
+          <div class="quick-btn" onclick="setVal('prepayAmount',10,this)">10万</div>
+          <div class="quick-btn active" onclick="setVal('prepayAmount',20,this)">20万</div>
+          <div class="quick-btn" onclick="setVal('prepayAmount',50,this)">50万</div>
+          <div class="quick-btn" onclick="setVal('prepayAmount',100,this)">100万</div>
+        </div>
+      </div>
+      <div class="tabs" id="prepayMethodTabs">
+        <div class="tab active" data-m="reduce_term" onclick="switchPM(this)">缩短年限</div>
+        <div class="tab" data-m="reduce_payment" onclick="switchPM(this)">减少月供</div>
+      </div>
+      <button class="calc-btn orange" onclick="calcPrepay()"><span>⚡</span> 计算提前还款</button>
+      <div class="prepay-result" id="prepayResult">
+        <div class="save-highlight">
+          <div class="save-label">🎉 节省利息</div>
+          <div class="save-amount" id="savedInt">-</div>
+        </div>
+        <div class="prepay-compare" style="margin-top:16px">
+          <div class="prepay-compare-header"><div></div><div>还款前</div><div>还款后</div></div>
+          <div class="prepay-compare-row"><div class="lc">月供</div><div class="oc" id="cO1">-</div><div class="nc" id="cN1">-</div></div>
+          <div class="prepay-compare-row"><div class="lc">剩余期数</div><div class="oc" id="cO2">-</div><div class="nc" id="cN2">-</div></div>
+          <div class="prepay-compare-row"><div class="lc">剩余利息</div><div class="oc" id="cO3">-</div><div class="nc danger" id="cN3">-</div></div>
+          <div class="prepay-compare-row"><div class="lc">还款总额</div><div class="oc" id="cO4">-</div><div class="nc" id="cN4">-</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="action-bar" style="padding:0 0 16px">
+      <div class="action-btn" onclick="resetAll()">🔄 重新计算</div>
+      <div class="action-btn primary" onclick="shareResult()">📤 分享结果</div>
+    </div>
+  </div>
+  <div class="footer">
+    <div>📌 计算结果仅供参考，实际以银行审批为准</div>
+    <div style="margin-top:4px">支持LPR浮动利率 · 精准提前还款模拟</div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let method='equal_payment',pmMethod='reduce_term',R=null,lprId=0,prepayInputMode='auto';
+
+function switchMethod(el){document.querySelectorAll('#methodTabs .tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');method=el.dataset.method}
+function switchPM(el){document.querySelectorAll('#prepayMethodTabs .tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');pmMethod=el.dataset.m}
+function switchPrepayInput(el){
+  document.querySelectorAll('#prepayInputTabs .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');prepayInputMode=el.dataset.t;
+  document.getElementById('prepayAutoMode').style.display=prepayInputMode==='auto'?'block':'none';
+  document.getElementById('prepayManualMode').style.display=prepayInputMode==='manual'?'block':'none';
+}
+function setVal(id,v,el){document.getElementById(id).value=v;el.closest('.form-group').querySelectorAll('.quick-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active')}
+function setTerm(v,el){document.getElementById('loanTerm').value=v;updateSlider();document.getElementById('termBtns').querySelectorAll('.quick-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active')}
+function setRate(el,v){document.getElementById('loanRate').value=v;document.querySelectorAll('#rateTypes .rate-type-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active')}
+function updateSlider(){const s=document.getElementById('loanTerm'),v=+s.value;document.getElementById('termValue').textContent=v+'年';s.style.setProperty('--pct',((v-1)/29*100)+'%')}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000)}
+function fmt(n){return n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fmtW(n){return(n/10000).toFixed(2)+'万'}
+
+// LPR entries
+function addLpr(month,rate){
+  const c=document.getElementById('lprEntries'),id=++lprId,d=document.createElement('div');
+  d.className='lpr-entry';d.id='lpr-'+id;
+  d.innerHTML=`<div class="input-wrap" style="flex:.8"><input type="number" class="lm" placeholder="生效期数" inputmode="numeric" value="${month||''}"><span class="unit">期</span></div><div class="input-wrap" style="flex:1"><input type="number" class="lr" placeholder="新利率" inputmode="decimal" step="0.01" value="${rate||''}"><span class="unit">%</span></div><button class="del-btn" onclick="this.parentElement.remove()">✕</button>`;
+  c.appendChild(d);
+}
+function getLpr(){
+  const r=[];
+  document.querySelectorAll('.lpr-entry').forEach(e=>{
+    const m=parseInt(e.querySelector('.lm').value),rt=parseFloat(e.querySelector('.lr').value);
+    if(m>0&&rt>0)r.push({month:m,rate:rt});
+  });
+  return r.sort((a,b)=>a.month-b.month);
+}
+
+// ========== Core: 等额本息+浮动利率 ==========
+// 利率变时：剩余本金+剩余期数+新月利率 → 重算月供（银行实际做法）
+function calcEP(P,N,initRate,lpr){
+  const sched=[];let rem=P,curRate=initRate/100/12,curAR=initRate,mp=0,remN=N;
+  const rm={};lpr.forEach(c=>{rm[c.month]=c.rate});
+  // 初始月供
+  mp=rem*curRate*Math.pow(1+curRate,remN)/(Math.pow(1+curRate,remN)-1);
+  let tPay=0,tInt=0;
+  for(let i=1;i<=N;i++){
+    if(rm[i]!==undefined){
+      curAR=rm[i];curRate=curAR/100/12;remN=N-i+1;
+      mp=rem*curRate*Math.pow(1+curRate,remN)/(Math.pow(1+curRate,remN)-1);
+    }
+    const int=rem*curRate,prin=mp-int;
+    rem-=prin;if(rem<0.5)rem=0;
+    tPay+=mp;tInt+=int;
+    sched.push({m:i,pay:mp,prin,int,rem,ar:curAR,rc:rm[i]!==undefined});
+  }
+  return{sched,tPay,tInt};
+}
+
+// 等额本金+浮动利率
+function calcEPr(P,N,initRate,lpr){
+  const sched=[];let rem=P,curAR=initRate,curRate=initRate/100/12;
+  const mPrin=P/N,rm={};lpr.forEach(c=>{rm[c.month]=c.rate});
+  let tPay=0,tInt=0;
+  for(let i=1;i<=N;i++){
+    if(rm[i]!==undefined){curAR=rm[i];curRate=curAR/100/12;}
+    const int=rem*curRate,pay=mPrin+int;
+    rem-=mPrin;if(rem<0.5)rem=0;
+    tPay+=pay;tInt+=int;
+    sched.push({m:i,pay,prin:mPrin,int,rem,ar:curAR,rc:rm[i]!==undefined});
+  }
+  return{sched,tPay,tInt};
+}
+
+// ========== Calculate ==========
+function calculate(){
+  const P=parseFloat(document.getElementById('loanAmount').value)*10000;
+  const yrs=parseInt(document.getElementById('loanTerm').value);
+  const rate=parseFloat(document.getElementById('loanRate').value);
+  if(!P||P<=0){toast('请输入贷款金额');return}
+  if(!rate||rate<=0){toast('请输入年利率');return}
+  const N=yrs*12,lpr=getLpr();
+  const res=method==='equal_payment'?calcEP(P,N,rate,lpr):calcEPr(P,N,rate,lpr);
+  R={P,N,rate,lpr,method,...res};
+
+  // Display
+  const last=res.sched[res.sched.length-1];
+  if(method==='equal_payment'){
+    document.getElementById('monthlyPayment').textContent=fmt(last.pay);
+    document.getElementById('resultLabel').textContent=lpr.length?'当前月供':'每月还款(固定)';
+    document.getElementById('resultSub').textContent=lpr.length?`初始 ${fmt(res.sched[0].pay)} 元，经${lpr.length}次调整`:'每月还款金额相同';
+  }else{
+    document.getElementById('monthlyPayment').textContent=fmt(res.sched[0].pay);
+    document.getElementById('resultLabel').textContent='首月还款';
+    document.getElementById('resultSub').textContent=`末月 ${fmt(last.pay)} 元`;
+  }
+  document.getElementById('sLoan').textContent=fmtW(P);
+  document.getElementById('sInt').textContent=fmtW(res.tInt);
+  document.getElementById('sTotal').textContent=fmtW(res.tPay);
+  document.getElementById('sMonths').textContent=N+'期('+yrs+'年)';
+  const pp=(P/res.tPay*100).toFixed(1),ip=(res.tInt/res.tPay*100).toFixed(1);
+  document.getElementById('barP').style.width=pp+'%';document.getElementById('barP').textContent='本金 '+pp+'%';
+  document.getElementById('barI').style.width=ip+'%';document.getElementById('barI').textContent='利息 '+ip+'%';
+
+  // Rate timeline
+  if(lpr.length){
+    document.getElementById('rateTimelineBox').style.display='block';
+    const tl=document.getElementById('rateTimeline');tl.innerHTML='';
+    let entries=[{m:1,r:rate,p:res.sched[0].pay}];
+    lpr.forEach(c=>{const s=res.sched[c.month-1];if(s)entries.push({m:c.month,r:c.rate,p:s.pay})});
+    entries.forEach((e,i)=>{
+      const d=document.createElement('div');d.className='rate-item';
+      const arr=i>0?(e.r<entries[i-1].r?'<span class="rca" style="color:var(--primary)">↓降</span>':'<span class="rca" style="color:var(--danger)">↑升</span>'):'';
+      d.innerHTML=`<span class="rate-dot" style="background:${i===entries.length-1?'var(--primary)':'#ccc'}"></span><span class="rd">第${e.m}期</span><span class="rp">${e.r}%${arr}</span><span class="rm">月供 ${fmt(e.p)}</span>`;
+      tl.appendChild(d);
+    });
+  }else{document.getElementById('rateTimelineBox').style.display='none'}
+
+  // Detail table
+  const tb=document.getElementById('detailBody');tb.innerHTML='';
+  res.sched.forEach(s=>{
+    const tr=document.createElement('tr');if(s.rc)tr.className='rc';
+    tr.innerHTML=`<td>${s.m}${s.rc?' ⚡':''}</td><td>${s.ar.toFixed(2)}</td><td>${fmt(s.pay)}</td><td>${fmt(s.prin)}</td><td>${fmt(s.int)}</td><td>${(s.rem/10000).toFixed(2)}</td>`;
+    tb.appendChild(tr);
+  });
+
+  document.getElementById('resultSection').classList.add('show');
+  document.getElementById('prepayResult').classList.remove('show');
+  document.getElementById('detailWrap').classList.remove('open');
+  document.getElementById('detailToggle').classList.remove('open');
+  document.getElementById('detailToggle').querySelector('span:first-child').textContent='查看还款明细';
+  updatePrepayInfo();
+  setTimeout(()=>document.getElementById('resultSection').scrollIntoView({behavior:'smooth',block:'start'}),100);
+}
+
+function toggleDetail(){
+  const w=document.getElementById('detailWrap'),t=document.getElementById('detailToggle');
+  w.classList.toggle('open');t.classList.toggle('open');
+  t.querySelector('span:first-child').textContent=w.classList.contains('open')?'收起还款明细':'查看还款明细';
+}
+
+// ========== Prepay Info ==========
+function updatePrepayInfo(){
+  if(!R)return;
+  const m=parseInt(document.getElementById('prepayMonth').value);
+  if(!m||m<1||m>R.N){document.getElementById('prepayInfoBox').style.display='none';return}
+  const s=R.sched[m-1];if(!s)return;
+  let pi=0;for(let i=0;i<m;i++)pi+=R.sched[i].int;
+  document.getElementById('piRemain').textContent=(s.rem/10000).toFixed(2)+'万';
+  document.getElementById('piRate').textContent=s.ar+'%';
+  document.getElementById('piPaidInt').textContent=(pi/10000).toFixed(2)+'万';
+  document.getElementById('prepayHint').textContent='余额'+(s.rem/10000).toFixed(1)+'万';
+  document.getElementById('prepayInfoBox').style.display='block';
+}
+
+// ========== Prepay Calculation (双模式) ==========
+function calcPrepay(){
+  const pa=parseFloat(document.getElementById('prepayAmount').value)*10000;
+  if(!pa||pa<=0){toast('请输入提前还款金额');return}
+
+  let oldRem,cr,origRemN,curMP,origRemInt=0,origRemTotal=0,origGrandTotal=0;
+
+  if(prepayInputMode==='manual'){
+    // ===== 手动精准模式：直接用银行数据 =====
+    oldRem=parseFloat(document.getElementById('manualBalance').value)*10000;
+    const mRate=parseFloat(document.getElementById('manualRate').value);
+    origRemN=parseInt(document.getElementById('manualRemainMonths').value);
+    curMP=parseFloat(document.getElementById('manualMonthly').value);
+    if(!oldRem||!mRate||!origRemN||!curMP){toast('请填写完整信息');return}
+    cr=mRate/100/12;
+    // 原方案剩余利息（逐期精算）
+    let rem=oldRem;
+    for(let i=0;i<origRemN;i++){
+      const int=rem*cr,prin=curMP-int;rem-=prin;
+      origRemInt+=int;origRemTotal+=curMP;
+    }
+    origGrandTotal=origRemTotal;
+  }else{
+    // ===== 自动模式：从上方计算获取 =====
+    if(!R){toast('请先点击上方"开始计算"');return}
+    const pm=parseInt(document.getElementById('prepayMonth').value);
+    if(!pm||pm<1||pm>=R.N){toast('请输入有效的已还期数');return}
+    const s=R.sched[pm-1];
+    oldRem=s.rem; cr=s.ar/100/12; origRemN=R.N-pm; curMP=s.pay;
+    for(let i=pm;i<R.N;i++){origRemInt+=R.sched[i].int;origRemTotal+=R.sched[i].pay}
+    origGrandTotal=R.tPay;
+  }
+
+  if(pa>=oldRem){toast('金额>=余额('+fmtW(oldRem)+')，可直接结清！');return}
+  const newBal=oldRem-pa;
+  let newMP,newRemN,newRemInt=0,newRemTotal=0;
+
+  if(pmMethod==='reduce_term'){
+    // 缩短年限：月供不变
+    const x=1-newBal*cr/curMP;
+    if(x<=0){toast('月供不足覆盖利息');return}
+    newRemN=Math.ceil(-Math.log(x)/Math.log(1+cr));
+    let rem=newBal;
+    for(let i=0;i<newRemN;i++){
+      const int=rem*cr;
+      let pay=curMP;
+      if(i===newRemN-1)pay=rem+int; // 最后一期还清
+      rem-=(pay-int);
+      newRemInt+=int;newRemTotal+=pay;
+    }
+    newMP=curMP;
+  }else{
+    // 减少月供：期数不变
+    newRemN=origRemN;
+    newMP=newBal*cr*Math.pow(1+cr,newRemN)/(Math.pow(1+cr,newRemN)-1);
+    let rem=newBal;
+    for(let i=0;i<newRemN;i++){
+      const int=rem*cr;rem-=(newMP-int);
+      newRemInt+=int;newRemTotal+=newMP;
+    }
+  }
+
+  const savedInt=origRemInt-newRemInt;
+  const newGrandTotal=prepayInputMode==='manual'?(pa+newRemTotal):((R?R.tPay-origRemTotal:0)+pa+newRemTotal);
+
+  document.getElementById('savedInt').textContent='\u00A5 '+fmt(savedInt>0?savedInt:0);
+  document.getElementById('cO1').textContent=fmt(curMP);
+  document.getElementById('cN1').textContent=fmt(newMP);
+  document.getElementById('cO2').textContent=origRemN+'期('+(origRemN/12).toFixed(1)+'年)';
+  document.getElementById('cN2').textContent=newRemN+'期('+(newRemN/12).toFixed(1)+'年)';
+  document.getElementById('cO3').textContent=fmtW(origRemInt);
+  document.getElementById('cN3').textContent=fmtW(newRemInt);
+  document.getElementById('cO4').textContent=fmtW(origGrandTotal);
+  document.getElementById('cN4').textContent=fmtW(newGrandTotal);
+  document.getElementById('prepayResult').classList.add('show');
+}
+
+function resetAll(){document.getElementById('resultSection').classList.remove('show');R=null;window.scrollTo({top:0,behavior:'smooth'})}
+
+function shareResult(){
+  if(!R)return;
+  const mText=R.method==='equal_payment'?'等额本息':'等额本金';
+  const mp=R.method==='equal_payment'?fmt(R.sched[R.sched.length-1].pay):fmt(R.sched[0].pay)+'(首月)';
+  const text=`🏠 房贷计算结果\n━━━━━━━━━━━━━━\n💰 贷款: ${fmtW(R.P)}\n📅 期限: ${R.N/12}年(${R.N}期)\n📊 方式: ${mText}\n📈 利率: ${R.rate}%${R.lpr.length?'→'+R.sched[R.sched.length-1].ar+'%(浮动)':''}\n💵 月供: ${mp}元\n📈 利息: ${fmtW(R.tInt)}\n💳 总额: ${fmtW(R.tPay)}\n━━━━━━━━━━━━━━\n计算结果仅供参考`;
+  if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>toast('已复制到剪贴板'))}
+  else{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);toast('已复制到剪贴板')}
+}
+
+// Init
+updateSlider();
+
+</script>
+</body>
+</html>
